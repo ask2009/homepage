@@ -2,15 +2,14 @@
  * renderer.js — ページテキストの描画
  * ------------------------------------------------------------
  * NFO風テキストを等幅のまま描画する。解釈する記法は2つだけ:
- *   [img:path]           行単独の画像
+ *   [img:path]           行全体が [img:...] のときだけ画像になる
+ *                        （行の途中や前後に文字があれば、記法のまま表示）
  *   [link:ラベル->URL]   リンク（外部 / mailto / サイト内ファイル）
  * 記法以外の文字はすべて textContent として追加するため安全。
  * ============================================================ */
 'use strict';
 
 const Renderer = (() => {
-  const isImagePath = (p) => /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(p);
-
   function buildImage(target, baseDir) {
     const node = VFS.getNode(VFS.join(baseDir, target));
     if (!node || !node.url) {
@@ -58,6 +57,7 @@ const Renderer = (() => {
     const frag = document.createDocumentFragment();
     for (const raw of source.split(/\r?\n/)) {
       const line = raw.replace(/\t/g, '    ');
+      // 行全体が [img:...] のときだけ画像にする（行中に混ざると記法のまま出る）
       const img = line.match(/^\s*\[img:([^\]]+)\]\s*$/);
       if (img) {
         const fig = document.createElement('figure');
@@ -75,5 +75,5 @@ const Renderer = (() => {
     return frag;
   }
 
-  return { renderText, isImagePath };
+  return { renderText };
 })();

@@ -20,13 +20,26 @@ const Commands = (() => {
     return Object.keys(registry).sort();
   }
 
-  /** 存在チェック付きのパス解決 */
-  function resolve(ctx, rawPath) {
+  /** 存在チェック付きのパス解決。エラーは「コマンド名: 引数: 理由」の形で出す */
+  function resolve(cmdName, ctx, rawPath) {
     const abs = VFS.normalize(rawPath, ctx.cwd);
     if (abs === null || !VFS.getNode(abs)) {
-      throw new Error(`no such file or directory: ${rawPath}`);
+      throw new Error(`${cmdName}: ${rawPath}: No such file or directory`);
     }
     return abs;
+  }
+
+  /** 「help <cmd>」と「<cmd> --help」で共通の使用法表示 */
+  function printUsage(ctx, cmd) {
+    ctx.print(`Usage: ${cmd.usage}`);
+    for (const line of cmd.help) ctx.print(`  ${line}`);
+  }
+
+  /** 引数の --help / -h なら使用法を出して true */
+  function helpRequested(ctx, cmd, args) {
+    if (!args.some((a) => a === '--help' || a === '-h')) return false;
+    printUsage(ctx, cmd);
+    return true;
   }
 
   /* ---------------------------------------------------- */
@@ -42,8 +55,7 @@ const Commands = (() => {
     }
     const cmd = registry[args[0]];
     if (!cmd) throw new Error(`help: no help topics match '${args[0]}'`);
-    ctx.print(`Usage: ${cmd.usage}`);
-    for (const line of cmd.help) ctx.print(`  ${line}`);
+    printUsage(ctx, cmd);
   },
   'help [<command>]', [
     'no argument: list all commands.',
@@ -53,7 +65,7 @@ const Commands = (() => {
   define('ls', 'list files and directories', (ctx, args) => {
     const targets = args.length ? args : ['.'];
     for (const target of targets) {
-      const abs = resolve(ctx, target);
+      const abs = resolve('ls', ctx, target);
       const node = VFS.getNode(abs);
       if (node.type === 'file') {
         ctx.print(node.name);
@@ -90,7 +102,7 @@ const Commands = (() => {
 
   define('cd', 'change the current directory', (ctx, args) => {
     const target = args[0] || '~';
-    const abs = resolve(ctx, target);
+    const abs = resolve('cd', ctx, target);
     const node = VFS.getNode(abs);
     if (node.type !== 'dir') throw new Error(`cd: ${target}: Not a directory`);
     ctx.cwd = abs;
@@ -111,7 +123,7 @@ const Commands = (() => {
 
   define('cat', 'show file contents', (ctx, args) => {
     if (!args.length) throw new Error('cat: missing operand');
-    const abs = resolve(ctx, args[0]);
+    const abs = resolve('cat', ctx, args[0]);
     const node = VFS.getNode(abs);
     if (node.type === 'dir') throw new Error(`cat: ${args[0]}: Is a directory`);
     // テキストページ・画像ともレンダリングして表示する
@@ -132,20 +144,22 @@ const Commands = (() => {
 
   define('download', 'save a file to your computer', (ctx, args) => {
     if (!args.length) throw new Error('download: missing operand');
-    const abs = resolve(ctx, args[0]);
+    const abs = resolve('download', ctx, args[0]);
     const node = VFS.getNode(abs);
     if (node.type === 'dir') throw new Error(`download: ${args[0]}: Is a directory`);
     const name = VFS.basename(abs);
     // 実ファイルはそのURLを、ページテキストは Blob で落とす
-    const href = (node.kind === 'asset' && node.url)
-      ? node.url
+    const blobUrl = (node.kind === 'asset' && node.url)
+      ? null
       : URL.createObjectURL(new Blob([node.content], { type: 'text/plain' }));
     const a = document.createElement('a');
-    a.href = href;
+    a.href = blobUrl || node.url;
     a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
+    // 読み込みが始まる前に解放すると落とせないため、少し待ってから解放する
+    if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     ctx.print(`'${name}' saved`);
   },
   'download <file>', [
@@ -183,7 +197,7 @@ const Commands = (() => {
   ]);
 
   define('tree', 'show directory structure', (ctx, args) => {
-    const abs = resolve(ctx, args[0] || '.');
+    const abs = resolve('tree', ctx, args[0] || '.');
     const node = VFS.getNode(abs);
     if (node.type === 'file') {
       ctx.print(node.name);
@@ -191,8 +205,15 @@ const Commands = (() => {
     }
     ctx.print(abs === VFS.HOME ? '~' : abs);
 
+    // 深さ制限で表示しきれなかった分も数え、件数が実際より少なく見えないようにする
     let dirs = 0;
     let files = 0;
+    let hidden = 0;
+    (function countDeep(dirNode) {
+      for (const child of Object.values(dirNode.children)) {
+        if (child.type === 'dir') { dirs++; countDeep(child); } else files++;
+      }
+    })(node);
     (function walk(dirNode, prefix, depth) {
       const entries = Object.keys(dirNode.children).map((name) => ({
         name,
@@ -208,15 +229,17 @@ const Commands = (() => {
         const isDir = entry.node.type === 'dir';
         ctx.print(prefix + (last ? '`-- ' : '|-- ') + entry.name + (isDir ? '/' : ''));
         if (isDir) {
-          dirs++;
-          if (depth < 8) walk(entry.node, prefix + (last ? '    ' : '|   '), depth + 1);
-        } else {
-          files++;
+          if (depth < 8) {
+            walk(entry.node, prefix + (last ? '    ' : '|   '), depth + 1);
+          } else {
+            hidden++;
+          }
         }
       });
     })(node, '', 0);
     ctx.print('');
     ctx.print(`${dirs} directories, ${files} files`);
+    if (hidden) ctx.print(`(${hidden} directories not expanded: depth limit 8)`);
   },
   'tree [<dir>]', [
     'draw the directory structure with ASCII lines (|-- `--).',
@@ -230,11 +253,7 @@ const Commands = (() => {
     const cmd = registry[parsed.command];
     if (!cmd) throw new Error(`${parsed.command}: command not found`);
     // <cmd> --help / -h は help <cmd> と同じ
-    if (parsed.args.some((a) => a === '--help' || a === '-h')) {
-      ctx.print(`Usage: ${cmd.usage}`);
-      for (const l of cmd.help) ctx.print(`  ${l}`);
-      return;
-    }
+    if (helpRequested(ctx, cmd, parsed.args)) return;
     cmd.run(ctx, parsed.args);
   }
 

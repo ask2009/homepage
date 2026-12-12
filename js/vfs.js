@@ -56,8 +56,9 @@ const VFS = (() => {
   const parentOf = (p) => joinParts(split(p).slice(0, -1));
   const basename = (p) => split(p).pop() || '/';
 
+  /** base ディレクトリからの相対パス rel を絶対パスに変換 */
   function join(base, rel) {
-    return normalize(rel.startsWith('/') || rel.startsWith('~') ? rel : normalize(base) + '/' + rel);
+    return normalize(base + '/' + rel);
   }
 
   /** ディレクトリを作成（親もまとめて） */

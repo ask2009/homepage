@@ -9,15 +9,13 @@
 window.Assets = (() => {
   const HOME = VFS.HOME;
 
-  // パス（仮想FS上） → 実ファイルのURL
+  // 中身が空のディレクトリだけをここに書く（親ディレクトリは
+  // FILES を追加したときに自動で作られる）
   const DIRS = [
-    '/asset',
-    '/asset/images',
-    '/asset/images/works',
-    '/asset/icons',
     '/asset/fonts',
   ];
 
+  // [仮想FS上のパス, 実ファイルのURL]
   const FILES = [
     ['/asset/cover.png',                            'asset/cover.png'],
 

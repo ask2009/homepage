@@ -19,10 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
       term.printError(`cat: ${target}: No such file or directory`);
       return;
     }
+    // openPage は open-view を出力の末尾へ移すので、先にエコーを出しておく
     term.echoCommand(`cat ${target.replace(VFS.HOME + '/', '')}`);
-    term.openPage(target).catch((err) =>
-      term.printError(`cat: failed to render: ${err.message || err}`)
-    );
+    term.withBusy(() => term.openPage(target));
     term.focus();
   });
 
@@ -32,25 +31,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Firefox等のフォーム復元対策：リロード時に前回のコマンドが
   // 入力欄に（表示なしで）復元され、Enterで意図せず実行される現象を防ぐ。
-  // 復元は非同期に来ることがあるため、起動後しばらく数回クリアする。
-  // ユーザーが自分で入力し始めたら（inputイベント）以降はクリアしない。
-  let userTyped = false;
-  term.els.cli.addEventListener('input', () => { userTyped = true; });
+  // 復元は start より後・DOMContentLoaded より前に起きることが多いので、
+  // 生成直後と load / pageshow の3回でクリアすれば足りる。
   const resetInput = () => {
-    if (userTyped) return;
+    // 復元された入力は、表示用のミラーに描かれていればそれで判別できる
+    if (term.els.mirror.textContent.trim() === '') return;
     term.els.cli.value = '';
     term.updateMirror();
   };
   resetInput();
   window.addEventListener('load', resetInput);
   window.addEventListener('pageshow', resetInput);
-  [200, 600, 1500, 3000].forEach((ms) => setTimeout(resetInput, ms));
 
   term.echoCommand('help');
-  try {
-    term.execute('help', term.makeContext());
-  } catch (err) {
-    term.printError(err.message);
-  }
+  term.withBusy(() => term.execute('help', term.makeContext()));
   term.focus();
 });

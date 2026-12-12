@@ -15,28 +15,35 @@
  * ------------------------------------------------------------ */
 .open-view .art-line {
   line-height: var(--line-height);
+  /* 文章行は通常どおり折り返す */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* アート行は折り返さず、画面幅を超える分は terminal.js が文字サイズを
+ * 縮めて収める（fitArt）。 */
+.open-view .art-line.art {
   white-space: pre;
 }
 
 /* ------------------------------------------------------------
  * 画像
  * ------------------------------------------------------------ */
+/* 画像は本文と同じく左寄せ（block の img は auto でも中央寄せにならない） */
 .open-view figure {
-  margin: 8px auto;
-  text-align: center;
+  margin: 8px 0;
+  text-align: left;
 }
 
+/* 枠からはみ出さないよう、幅と高さの両方に収める */
 .open-view figure img {
   display: block;
   max-width: min(100%, 240px);
   max-height: 220px;
   width: auto;
+  height: auto;
   margin: 0;
-}
-
-.open-view figure.open-img {
-  margin: 8px 0;
-  text-align: left;
+  object-fit: contain;
 }
 
 /* 画像が見つからない場合 */

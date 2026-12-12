@@ -6,6 +6,38 @@
  * ============================================================ */
 'use strict';
 
+/**
+ * ASCII アートの行かどうか。
+ * 全角文字（日本語など）を含まず、記号を含み、文字と文字の位置に
+ * 大きな空白（アートの余白）がある行をアートとみなす。
+ * 日本語などの通常の文章行は文字サイズを変えず、通常どおり折り返す。
+ */
+function isArtLine(text) {
+  const t = text.trim();
+  if (!t || /[\u3000-\u9fff\uff00-\uffef\uac00-\ud7af]/.test(t)) return false;
+  if (!/[$#|+=_\\/<>`@^*~%]/.test(t)) return false;
+  // 記号でできた行はアート。英数字の文章はアート扱いしない
+  return true;
+}
+
+/** 等幅表示での文字幅（全角・絵文字は2、それ以外は1） */
+function displayWidth(text) {
+  let w = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    w += (c >= 0x1100 && (c <= 0x115f
+      || (c >= 0x2e80 && c <= 0xa4cf)   // CJK
+      || (c >= 0xac00 && c <= 0xd7a3)   // ハングル
+      || (c >= 0xf900 && c <= 0xfaff)   // 互換漢字
+      || (c >= 0xfe30 && c <= 0xfe4f)   // 互換部首
+      || (c >= 0xff00 && c <= 0xff60)   // 全角形
+      || (c >= 0xffe0 && c <= 0xffe6)
+      || (c >= 0x1f300 && c <= 0x1faff) // 絵文字
+      || (c >= 0x20000 && c <= 0x3fffd))) ? 2 : 1; // 拡張漢字
+  }
+  return w;
+}
+
 class Terminal {
   constructor(opts) {
     const $ = (id) => document.getElementById(id);
@@ -16,11 +48,11 @@ class Terminal {
       inputLine: $('input-line'),
       prompt: $('prompt'),
       cli: $('cli'),
+      mirror: $('input-mirror'),
       mirrorBefore: $('mirror-before'),
       mirrorAfter: $('mirror-after'),
       cursor: $('cursor'),
     };
-    this.els.mirror = this.els.inputLine.querySelector('.input-mirror');
 
     this.execute = opts.execute;
     this.cwd = VFS.HOME;
@@ -28,6 +60,8 @@ class Terminal {
     this.historyIndex = -1;
     this.historyDraft = '';
     this.busy = false;
+    this.charWidth = 0;
+    this.artTimer = 0;
 
     try {
       this.history = JSON.parse(localStorage.getItem('term-history') || '[]');
@@ -46,15 +80,20 @@ class Terminal {
     return this.cwd === VFS.HOME ? '~' : this.cwd.replace(VFS.HOME, '~');
   }
 
+  /** プロンプト文字列（描画とコマンド行のエコーで共用） */
+  get promptText() {
+    return `ask200912@web:${this.displayPath()}$ `;
+  }
+
   renderPrompt() {
-    this.els.prompt.textContent = `ask200912@web:${this.displayPath()}$ `;
+    this.els.prompt.textContent = this.promptText;
     document.title = `ask200912@web: ${this.displayPath()}`;
   }
 
-  /** 1行出力。cls は省略可（'code' など） */
-  print(text = '', cls = null) {
+  /** 1行出力 */
+  print(text = '') {
     const line = document.createElement('div');
-    line.className = 'line' + (cls ? ' ' + cls : '');
+    line.className = 'line';
     line.textContent = text;
     this.els.output.appendChild(line);
     this.scrollBottom();
@@ -62,16 +101,12 @@ class Terminal {
   }
 
   printError(text) {
-    this.print(text, 'error');
+    this.print(text);
   }
 
   /** 入力されたコマンド行を履歴として出力に残す */
   echoCommand(line) {
-    this.print(this.promptText + line, 'cmd-echo');
-  }
-
-  get promptText() {
-    return `ask200912@web:${this.displayPath()}$ `;
+    this.print(this.promptText + line);
   }
 
   clear() {
@@ -88,14 +123,17 @@ class Terminal {
 
   /** 端末幅（文字数）。ls の複数列で使用 */
   termWidth() {
-    const probe = document.createElement('span');
-    probe.textContent = 'M'.repeat(100);
-    probe.style.whiteSpace = 'pre';
-    this.els.output.appendChild(probe);
-    const w = probe.getBoundingClientRect().width / 100;
-    probe.remove();
+    if (!this.charWidth) {
+      const probe = document.createElement('span');
+      probe.textContent = 'M'.repeat(100);
+      probe.style.whiteSpace = 'pre';
+      this.els.output.appendChild(probe);
+      // フォント読み込み前は幅0になるので、次回また計測し直す
+      this.charWidth = probe.getBoundingClientRect().width / 100;
+      probe.remove();
+    }
     const usable = this.els.screen.clientWidth - 48;
-    return Math.max(20, Math.floor(usable / (w || 8.4)));
+    return Math.max(20, Math.floor(usable / (this.charWidth || 8.4)));
   }
 
   /* ----------------------------------------------------
@@ -245,9 +283,17 @@ class Terminal {
 
     if (!line.trim()) return;
 
+    await this.withBusy(() => this.execute(line.trim(), this.makeContext()));
+  }
+
+  /**
+   * 実行中フラグを立てて fn を await する（Enter の二重実行を防ぐ）。
+   * エラーの表示もここで行う。
+   */
+  async withBusy(fn) {
     this.busy = true;
     try {
-      await this.execute(line.trim(), this.makeContext());
+      await fn();
     } catch (err) {
       this.printError(err.message || String(err));
     } finally {
@@ -259,10 +305,9 @@ class Terminal {
   makeContext() {
     const term = this;
     return {
-      args: [],
       get cwd() { return term.cwd; },
       set cwd(v) { term.cwd = v; term.renderPrompt(); },
-      print: (text, cls) => term.print(text, cls),
+      print: (text) => term.print(text),
       printError: (text) => term.printError(text),
       termWidth: () => term.termWidth(),
       clear: () => term.clear(),
@@ -280,6 +325,48 @@ class Terminal {
     this.els.openView.innerHTML = '';
   }
 
+  /**
+   * ASCII アートの行だけを、画面幅に収まるまで文字サイズを縮める。
+   * 日本語などの通常の行はサイズを変えず、普通に折り返して表示する。
+   */
+  fitArt() {
+    const view = this.els.openView;
+    // 空行（&nbsp; だけの行）や文章行は対象外。アート行だけを扱う
+    const lines = [...view.querySelectorAll('.art-line')];
+    const artLines = lines.filter((el) => {
+      const isArt = isArtLine(el.textContent);
+      el.classList.toggle('art', isArt); // アート行だけ折り返しを止める
+      return isArt;
+    });
+    if (!artLines.length) return;
+
+    const A_TOP = 20;   // 拡大上限（これ以上は大きくしない）
+    const A_MIN = 6;    // 縮小下限
+    const avail = view.clientWidth - 2;
+
+    // アートのうち最長の行で必要サイズを逆算する
+    // （幅は文字サイズに比例するので、測った幅から縮小率を求められる）
+    const ref = artLines.reduce((a, b) => (displayWidth(b.textContent) > displayWidth(a.textContent) ? b : a));
+    const PROBE = 10;
+    ref.style.fontSize = PROBE + 'px';
+    const probeW = ref.scrollWidth;
+
+    // アート行には同じサイズを入れて揃える（文章行は元のサイズのまま）
+    const size = probeW > 0
+      ? Math.min(A_TOP, Math.max(A_MIN, PROBE * avail / probeW))
+      : A_TOP;
+    for (const el of artLines) el.style.fontSize = size.toFixed(2) + 'px';
+  }
+
+  /** フォント読み込みや画面回転のあとに合わせ直す（まとめて1回） */
+  scheduleFitArt() {
+    clearTimeout(this.artTimer);
+    this.artTimer = setTimeout(() => {
+      this.fitArt();
+      this.scrollBottom();
+    }, 100);
+  }
+
   /** ページを開く。端末には何も出力しない */
   async openPage(absPath) {
     const node = VFS.getNode(absPath);
@@ -291,10 +378,9 @@ class Terminal {
     this.closeOpenView();
     this.els.output.appendChild(view);
 
-    if (node.kind === 'asset' || Renderer.isImagePath(absPath)) {
+    if (node.kind === 'asset') {
       view.hidden = false;
       const fig = document.createElement('figure');
-      fig.className = 'open-image';
       const img = document.createElement('img');
       img.src = node.url || '';
       fig.appendChild(img);
@@ -306,6 +392,7 @@ class Terminal {
     try {
       view.hidden = false;
       view.appendChild(Renderer.renderText(node.content, VFS.parentOf(absPath)));
+      this.fitArt();
     } catch (err) {
       view.hidden = true;
       this.printError(`cat: failed to render ${node.name}: ${err.message}`);
@@ -323,10 +410,12 @@ class Terminal {
     for (const ev of ['input', 'keyup', 'click', 'select']) {
       cli.addEventListener(ev, () => this.updateMirror());
     }
+    // resize / ResizeObserver で高さが変わるので、水平方向の変化だけ追う
+    if (this.els.screen.clientWidth) this.screenWidth = this.els.screen.clientWidth;
 
     cli.addEventListener('keydown', (e) => {
       // IME（日本語入力）の変換確定の Enter は無視する
-      if (e.isComposing || e.keyCode === 229) return;
+      if (e.isComposing) return;
 
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -374,5 +463,25 @@ class Terminal {
     };
     this.els.screen.addEventListener('click', refocus);
     this.els.screen.addEventListener('touchend', refocus);
+
+    // スマホの回転・リサイズで幅が変わったら、アートを収め直す。
+    // 高さだけの変化（キーボード表示・出力追加）では何もせず、余計な再計算を避ける
+    const onScreenResize = () => {
+      const w = this.els.screen.clientWidth;
+      if (w === this.screenWidth) return;
+      this.screenWidth = w;
+      this.scheduleFitArt();
+    };
+    window.addEventListener('resize', onScreenResize);
+    if (window.ResizeObserver) {
+      new ResizeObserver(onScreenResize).observe(this.els.screen);
+    }
+    // 等幅フォントの読み込み完了後に幅が変わるので、その時点で計り直す
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        this.charWidth = 0;
+        this.scheduleFitArt();
+      });
+    }
   }
 }
