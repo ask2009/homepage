@@ -11,13 +11,11 @@ $$ |  $$ |$$$$$$$  |$$ | \$$\ $$$$$$$$\ \$$$$$$  /\$$$$$$  /\$$$$$$  |$$$$$$\ $$
 
 Hello, I am Ask200912.
 Welcome to my personal website.
-This site works like a Linux terminal.
-Type commands to look around.
 
 -------------profile-----------------------
 
 name     :: ask200912
-role     :: developer
+role     :: High school students
 location :: Japan
 interests:: design`);
 

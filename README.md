@@ -21,7 +21,8 @@ Linuxのターミナルを操作するように閲覧できるインタラクテ
 │   ├── renderer.js       … テキスト→表示の変換（リンク・画像の解決）
 │   ├── commands.js       … コマンドの実装（ls / cd / cat / tree ...）
 │   ├── terminal.js       … ターミナルUI（入力・履歴・Tab補完）
-│   ├── content/pages.js  … コンテンツ登録の仕組み
+│   ├── content/assets.js … ★ 実ファイル（画像）の登録リスト
+│   ├── content/pages.js  … ページ登録の仕組み
 │   ├── content/about.js  … ★ 自己紹介ページの中身
 │   ├── content/portfolio.js … ★ 制作物ページの中身
 │   ├── content/contacts.js  … ★ 連絡先ページの中身
@@ -41,7 +42,7 @@ Linuxのターミナルを操作するように閲覧できるインタラクテ
 
 | 記法 | 表示 |
 |---|---|
-| `[img:asset/images/xxx.svg]`（行の先頭に単独） | 画像（中央表示） |
+| `[img:asset/images/xxx.svg]`（行の先頭に単独） | 画像（左寄せ） |
 | `[link:ラベル->https://...]` | リンク |
 | `[link:ラベル->about.txt]` | サイト内ファイルへのリンク（クリックでcat） |
 | `[link:ラベル->mailto:...]` | メールリンク |
@@ -63,12 +64,10 @@ Pages.register('works.txt', `
 ### 画像の追加
 
 1. `asset/images/` にファイルを置く
-2. `js/content/pages.js` の `loadAll()` に以下を追加:
+2. `js/content/assets.js` の `FILES` に1行追加:
 
 ```js
-VFS.addFile(HOME + '/asset/images/photo.jpg', {
-  kind: 'asset', url: 'asset/images/photo.jpg',
-});
+['/asset/images/photo.jpg', 'asset/images/photo.jpg'],
 ```
 
 3. ページのテキストに `[img:asset/images/photo.jpg]` と書く
@@ -79,11 +78,10 @@ VFS.addFile(HOME + '/asset/images/photo.jpg', {
 
 | コマンド | 動作 |
 |---|---|
-| `ls` | 一覧（本物と同じ複数列表示。`-a` `-l` 対応） |
+| `ls` | 一覧（本物と同じ複数列表示） |
 | `cd` | ディレクトリ移動（`..` `~` など） |
 | `pwd` | 現在のディレクトリを表示 |
-| `cat` | ファイルの内容を表示 |
-| `cat` | ページを開く（出力なしで切り替わる） |
+| `cat` | ファイルを表示（ページ・画像はレンダリングして開く） |
 | `clear` | 表示消去（Ctrl+L でも可） |
 | `help` | コマンド一覧 |
 | `whoami` / `history` / `echo` / `tree` | おなじみの動作 |

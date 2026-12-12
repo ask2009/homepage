@@ -26,7 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
     term.focus();
   });
 
-  // コンテンツ（content/*.js）を読み込んでから初期表示
+  // 実ファイル（画像など）とページ本文を読み込む
+  Assets.loadAll();
   Pages.loadAll();
 
   // Firefox等のフォーム復元対策：リロード時に前回のコマンドが
