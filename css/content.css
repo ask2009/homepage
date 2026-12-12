@@ -2,6 +2,8 @@
  * content.css — cat で開いたページのスタイル
  * ------------------------------------------------------------
  * 装飾は一切なし。単一色・通常の太字の、ただのテキスト。
+ * renderer.js が生成する要素（.art-line / figure / img / a /
+ * .asset-error）のみを対象とする。
  * ============================================================ */
 
 .open-view {
@@ -9,98 +11,11 @@
 }
 
 /* ------------------------------------------------------------
- * 見出し・本文（すべて同一の字面）
+ * 本文行
  * ------------------------------------------------------------ */
-.open-view h1,
-.open-view h2,
-.open-view h3,
-.open-view h4,
-.open-view p,
-.open-view li,
-.open-view blockquote,
-.open-view figcaption,
-.open-view .tech {
-  font-weight: 400;
-  color: var(--fg);
-}
-
-.open-view h1 {
-  font-size: 1em;
-  margin: 16px 0 4px;
-}
-
-.open-view h1::after {
-  content: '========================================================================================================';
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  margin-top: 2px;
-}
-
-.open-view h2::after {
-  content: '--------------------------------------------------------------------------------------------------------';
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  margin-top: 2px;
-}
-
-.open-view h2 {
-  font-size: 1em;
-  margin: 16px 0 4px;
-}
-
-.open-view h3 {
-  font-size: 1em;
-  margin: 12px 0 4px;
-}
-
-.open-view p {
-  margin: 6px 0;
+.open-view .art-line {
   line-height: var(--line-height);
-  max-width: 64ch;
-  overflow-wrap: break-word;
-}
-
-.open-view strong,
-.open-view em {
-  font-weight: 400;
-  font-style: normal;
-  color: var(--fg);
-}
-
-.open-view code {
-  font-size: 0.95em;
-  color: var(--fg);
-}
-
-.open-view blockquote {
-  margin: 8px 0;
-  padding-left: 14px;
-}
-
-/* ------------------------------------------------------------
- * リスト
- * ------------------------------------------------------------ */
-.open-view ul,
-.open-view ol {
-  margin: 4px 0 4px 8px;
-  list-style: none;
-  line-height: var(--line-height);
-}
-
-.open-view ul > li::before {
-  content: '-';
-  margin-right: 10px;
-}
-
-.open-view ol {
-  counter-reset: item;
-}
-.open-view ol > li { counter-increment: item; }
-.open-view ol > li::before {
-  content: counter(item) '.';
-  margin-right: 10px;
+  white-space: pre;
 }
 
 /* ------------------------------------------------------------
@@ -111,21 +26,6 @@
   text-align: center;
 }
 
-.open-view .art-line {
-  line-height: var(--line-height);
-  white-space: pre;
-}
-
-.open-view figure.open-img {
-  margin: 8px 0;
-  text-align: left;
-}
-
-.open-view figure.open-img img {
-  margin: 0;
-}
-
-.open-view figure.open-img img,
 .open-view figure img {
   display: block;
   max-width: min(100%, 240px);
@@ -134,9 +34,9 @@
   margin: 0;
 }
 
-.open-view figcaption {
-  margin-top: 6px;
-  font-size: 0.9em;
+.open-view figure.open-img {
+  margin: 8px 0;
+  text-align: left;
 }
 
 /* 画像が見つからない場合 */
@@ -155,45 +55,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-
-/* ------------------------------------------------------------
- * 区切り線（ASCII の連続ハイフン）
- * ------------------------------------------------------------ */
-.open-view hr {
-  border: none;
-  margin: 20px 0;
-}
-
-.open-view hr::before {
-  content: '--------------------------------------------------------------------------------------------------------';
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-/* ------------------------------------------------------------
- * portfolio の works ブロック
- * ------------------------------------------------------------ */
-.open-view .work {
-  margin: 14px 0;
-}
-
-/* ------------------------------------------------------------
- * テーブル
- * ------------------------------------------------------------ */
-.open-view table {
-  border-collapse: collapse;
-  margin: 12px 0;
-  font-size: 0.95em;
-}
-
-.open-view th,
-.open-view td {
-  border: 1px solid var(--fg);
-  padding: 6px 12px;
-  text-align: left;
-  font-weight: 400;
 }
 
 /* ------------------------------------------------------------

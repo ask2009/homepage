@@ -19,8 +19,10 @@ window.Assets = (() => {
   ];
 
   const FILES = [
-    ['/asset/images/profile.svg',           'asset/images/profile.svg'],
-    ['/asset/images/works/placeholder.svg', 'asset/images/works/placeholder.svg'],
+    ['/asset/cover.png',                            'asset/cover.png'],
+
+    ['/asset/images/works/luster-glass-icon.jpg', 'asset/images/works/luster-glass-icon.jpg'],
+
     ['/asset/icons/icon.ico',               'asset/icons/icon.ico'],
   ];
 
