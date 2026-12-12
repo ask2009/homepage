@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Screenshot placeholder">
+  <!-- ★ 制作物のスクリーンショットに差し替えてください -->
+  <defs>
+    <linearGradient id="wbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11161d"/>
+      <stop offset="1" stop-color="#0a0d12"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" rx="0" fill="url(#wbg)" stroke="#2d333b" stroke-width="2"/>
+  <!-- ウィンドウバー -->
+  <rect x="1" y="1" width="798" height="44" rx="0" fill="#161b22"/>
+  <rect x="1" y="30" width="798" height="15" fill="#161b22"/>
+  <circle cx="28" cy="23" r="7" fill="#ff5f57"/>
+  <circle cx="52" cy="23" r="7" fill="#febc2e"/>
+  <circle cx="76" cy="23" r="7" fill="#28c840"/>
+  <text x="400" y="28" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#6a7684">screenshot — replace me</text>
+  <!-- ターミナル風の行 -->
+  <text x="40" y="110" font-family="ui-monospace, Menlo, monospace" font-size="16" fill="#8a8a8a">user@web:~$</text>
+  <text x="160" y="110" font-family="ui-monospace, Menlo, monospace" font-size="16" fill="#d6dee8">xdg-open project</text>
+  <rect x="40" y="140" width="240" height="10" rx="5" fill="#21262d"/>
+  <rect x="40" y="166" width="480" height="10" rx="5" fill="#21262d"/>
+  <rect x="40" y="192" width="360" height="10" rx="5" fill="#21262d"/>
+  <rect x="40" y="240" width="700" height="150" rx="0" fill="#0d1117" stroke="#21262d"/>
+  <text x="390" y="322" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="18" fill="#8a8a8a" letter-spacing="4">PLACEHOLDER</text>
+</svg>

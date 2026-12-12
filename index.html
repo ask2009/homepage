@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ask200912@web: ~</title>
+  <meta name="description" content="Linuxターミナルのように操作できるインタラクティブポートフォリオ">
+  <link rel="stylesheet" href="css/terminal.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1117'/%3E%3Cpath d='M7 11l6 5-6 5' stroke='%233ddc84' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 22h9' stroke='%23e6edf3' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="terminal" class="terminal">
+    <!-- 画面 -->
+    <div class="terminal-screen" id="terminal-screen">
+      <div class="terminal-output" id="terminal-output"></div>
+
+      <!-- cat で開いたページが描画される領域 -->
+      <div class="open-view" id="open-view" hidden></div>
+
+      <!-- 入力行 -->
+      <div class="input-line" id="input-line">
+        <span class="prompt" id="prompt"></span>
+        <span class="input-mirror" id="input-mirror"><span id="mirror-before"></span><span class="cursor" id="cursor">&nbsp;</span><span id="mirror-after"></span></span>
+        <input type="text" id="cli" autocomplete="off" autocapitalize="off" autocorrect="off"
+               spellcheck="false" aria-label="terminal input">
+      </div>
+    </div>
+  </div>
+
+  <!-- 依存順に読み込む（ESモジュールではないため file:// でも動作します） -->
+  <script src="js/vfs.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/content/pages.js"></script>
+  <script src="js/content/about.js"></script>
+  <script src="js/content/portfolio.js"></script>
+  <script src="js/content/contacts.js"></script>
+  <script src="js/commands.js"></script>
+  <script src="js/terminal.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
