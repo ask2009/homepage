@@ -1,0 +1,18 @@
+/* ============================================================
+ * zen-old-mincho.css — Zen Old Mincho Regular（日本語フォント）
+ * ------------------------------------------------------------
+ * ZenOldMincho-Regular.ttf（全文字収録・1ファイル）をセルフ
+ * ホストしたもの。SIL Open Font License — asset/fonts/OFL.txt 参照。
+ *
+ * 英語（ラテン文字）は terminal.css の Courier Prime が先に
+ * マッチするため、このフォントは日本語など Courier Prime が
+ * 持たない文字にだけ使われる。
+ * ============================================================ */
+
+@font-face {
+  font-family: 'Zen Old Mincho';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../asset/fonts/zen-old-mincho/ZenOldMincho-Regular.ttf') format('truetype');
+}
