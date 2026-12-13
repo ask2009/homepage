@@ -88,7 +88,9 @@ const Commands = (() => {
         let line = '';
         for (let c = 0; c < cols; c++) {
           const i = c * rows + r;
-          if (i < labels.length) line += labels[i].padEnd(colW);
+          // 1列しか入らない幅では padEnd しない（区切り用の空白が
+          // 端末幅を超えて折り返すのを防ぐ）
+          if (i < labels.length) line += labels[i].padEnd(cols > 1 ? colW : 0);
         }
         ctx.print(line);
       }

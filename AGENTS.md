@@ -21,7 +21,8 @@ Unix 風のコマンド（`ls`、`cd`、`cat` など）を使って仮想ファ�
 
 ### サイトの体験
 
-1. 起動すると `help` が自動実行され、コマンド一覧が表示される。
+1. 起動すると `cat about.txt` と `tree` が自動実行され、自己紹介ページと
+   ディレクトリ一覧が表示された状態で始まる。コマンド一覧は `help` で見られる。
 2. 入力欄は画面上ではブロックカーソル付きのターミナル風表示になっている。
 3. `ls` / `cd` / `tree` で仮想ディレクトリを移動できる。
 4. `cat about.txt` などでページを開くと、ターミナルの出力の続きとして
@@ -80,7 +81,7 @@ DOMContentLoaded (main.js)
   ├─ Assets.loadAll()   … 画像・アイコンを VFS に登録
   ├─ Pages.loadAll()    … about/portfolio/contacts を VFS に登録
   ├─ フォーム復元対策として入力欄をクリア
-  └─ help を実行して初期表示
+  └─ cat about.txt と tree を実行して初期表示
 ```
 
 ### コマンド実行の流れ
@@ -125,7 +126,7 @@ cat <file> → Commands の cat → ctx.openFile(absPath)
 | `js/content/*.js` | 各ページの本文（`String.raw` のテキスト） | — |
 | `js/commands.js` | コマンドの登録・実行・ヘルプ | `Commands` |
 | `js/terminal.js` | プロンプト、入力、履歴、Tab 補完、ページ描画 | `Terminal` クラス |
-| `js/main.js` | 起動、初期 `help`、ページ内リンクの処理 | — |
+| `js/main.js` | 起動、初期表示（about.txt + tree）、ページ内リンクの処理 | — |
 
 ### アセット
 
@@ -343,7 +344,7 @@ define('greet', 'say hello', (ctx, args) => {
 ### 基本
 
 1. `index.html` をブラウザで直接開く（可能なら `file://` でも）。
-2. 起動時に `help` が表示され、コンソールにエラーが出ない。
+2. 起動時に `cat about.txt` と `tree` の結果が表示され、コンソールにエラーが出ない。
 3. `help`、`help cat`、`ls`、`pwd`、`tree`、`cat about.txt`、`cat portfolio.txt`、
    `cat contacts.txt` が動く。
 4. 存在しないパス・コマンドで、それらしいエラーが出る。

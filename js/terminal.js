@@ -118,6 +118,11 @@ class Terminal {
   }
 
   scrollBottom() {
+    // overflow-x: clip は overflow-y: auto と組み合わせると hidden 扱いに
+    // なるため、横にはみ出す要素（fitArt 前のアート等）があると
+    // プログラム的に横スクロールできてしまう。そのままだと
+    // 左余白が消えて見えるので、毎回左端に戻す
+    this.els.screen.scrollLeft = 0;
     this.els.screen.scrollTop = this.els.screen.scrollHeight;
   }
 
@@ -235,6 +240,9 @@ class Terminal {
 
     let candidates;
     if (tokenStart === 0) {
+      // 空行でのTabは何もしない（プロンプトも入力も無い一覧だけが出て、
+      // 補完としての意味がない）
+      if (!token) return;
       // コマンド名の補完
       candidates = Commands.names().filter((n) => n.startsWith(token));
     } else {
@@ -340,7 +348,7 @@ class Terminal {
     });
     if (!artLines.length) return;
 
-    const A_TOP = 20;   // 拡大上限（これ以上は大きくしない）
+    const A_TOP = 20;   // サイズの上限（fitArt は縮小だけを行う）
     const A_MIN = 6;    // 縮小下限
     const avail = view.clientWidth - 2;
 
@@ -444,9 +452,11 @@ class Terminal {
         cli.setSelectionRange(len, len);
         this.updateMirror();
       } else if (e.key === 'c' && e.ctrlKey && window.getSelection().isCollapsed) {
-        // Ctrl+C: 入力中の行をキャンセル
+        // Ctrl+C: 入力中の行をキャンセル。
+        // readline と同じく、キャレットより前の表示 + ^C を出す
         e.preventDefault();
-        this.echoCommand(cli.value + '^C');
+        const pos = cli.selectionStart ?? cli.value.length;
+        this.echoCommand(cli.value.slice(0, pos) + '^C');
         cli.value = '';
         this.updateMirror();
       }
